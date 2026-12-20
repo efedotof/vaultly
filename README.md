@@ -64,58 +64,93 @@
 Ключи сервера загружаются из `.pem`-файлов, пути задаются в `.env`. Используется `OAEPWithSHA-256AndMGF1Padding`. При старте ключевая пара проверяется тестовым шифрованием/дешифрованием.
 
 ## Быстрый старт
-Клонирование:
+- Клонирование:
 
 ```bash
 git clone -b backend https://github.com/efedotof/vaultly.git
 cd vaultly
 ```
 
-Создайте `.env`:
+- Создайте файлы и папки:
+
+```bash
+mkdir secrets \
+&& cd secrets \
+&& touch \
+postgres_password \
+spring.datasource.password \
+encryption.master-key \
+s3.access-key \
+s3.secret-key \
+pg_admin_password
+```
+
+> Для self-host и локального развертывания:
+```bash
+cd secrets \
+&& openssl rand -hex 16 > s3.access-key \
+&& openssl rand -hex 32 > s3.secret-key
+```
+
+- Генерация ключей сервера:
+
+```bash
+mkdir -p secrets keys && \
+openssl rand -base64 24 | tr -d '\n' > secrets/postgres_password && \
+cp secrets/postgres_password secrets/spring.datasource.password && \
+openssl rand -base64 32 | tr -d '\n' > secrets/encryption.master-key && \
+openssl rand -hex 16 | tr -d '\n' > secrets/s3.access-key && \
+openssl rand -hex 32 | tr -d '\n' > secrets/s3.secret-key && \
+openssl rand -base64 24 | tr -d '\n' > secrets/pg_admin_password && \
+chmod 700 secrets && chmod 600 secrets/* && \
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out keys/server_private.key && \
+openssl rsa -in keys/server_private.key -pubout -out keys/server_public.key && \
+chmod 600 keys/server_private.key && chmod 644 keys/server_public.key && \
+echo "Готово" && ls -la secrets/ keys/
+```
+
+- Проверка ключей:
+
+```bash
+head -1 keys/server_private.key
+head -1 keys/server_public.key
+openssl pkey -in keys/server_private.key -pubout | diff - keys/server_public.key && echo "OK: ключи парные"
+```
+
+- Создайте `.env`:
 
 ```dotenv
 SERVER_PORT=8085
 APP_BASE_URL=http://localhost:8085
 CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8080
-ENCRYPTION_MASTER_KEY=<base64-ключ-32-байта>
 
-DB_USERNAME=postgres
-DB_PASSWORD=<надёжный-пароль>
+POSTGRES_USER=postgres
 
 S3_REGION=us-east-1
-S3_ACCESS_KEY=<access-key>
-S3_SECRET_KEY=<secret-key>
 S3_BUCKET=vaultly
 S3_PUBLIC_URL=http://localhost:9000/vaultly
 
 SERVER_PRIVATE_KEY_PATH=keys/server_private.key
 SERVER_PUBLIC_KEY_PATH=keys/server_public.key
 
+TRUST_FORWARDED_HEADERS=false
+TRUSTED_PROXIES=
+
 LOG_LEVEL_VAULTLY=INFO
 LOG_LEVEL_SPRING_WEB=INFO
 LOG_LEVEL_SPRING_SEC=INFO
 LOG_LEVEL_HIKARI=INFO
-
-TRUST_FORWARDED_HEADERS=false
 ```
 
 > `S3_ACCESS_KEY` / `S3_SECRET_KEY` создаются MinIO один раз при первом старте. После смены значений нужен сброс: `docker compose down -v && docker compose up -d --build`.
 
-Генерация ключей сервера:
-
-```bash
-mkdir -p keys
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out keys/server_private.key
-openssl rsa -in keys/server_private.key -pubout -out keys/server_public.key
-```
-
-Запуск:
+- Запуск:
 
 ```bash
 docker compose up -d --build
 ```
 
-Проверка:
+- Проверка:
 
 ```bash
 docker compose ps
@@ -123,7 +158,7 @@ docker compose logs -f vaultly
 curl http://localhost:8085/actuator/health
 ```
 
-Доступы:
+- Доступы:
 
 - API: http://localhost:8085
 - MinIO S3 API: http://localhost:9000
@@ -187,34 +222,7 @@ docker compose down
 | Flyway падает на `validate-on-migrate` | Откатить миграцию или сбросить БД: `docker compose down -v`. |
 | Приложение не видит переменные | Проверить `docker compose config`. |
 
-## Структура проекта
 
-```text
-vaultly/
-├── docker-compose.yml
-├── Dockerfile
-├── .env
-├── .env.example
-├── pom.xml
-├── mvnw
-├── keys/
-│   ├── server_private.key
-│   └── server_public.key
-├── src/main/java/com/efedotov/vaultly/
-│   ├── controller/
-│   ├── service/
-│   ├── repository/
-│   ├── model/
-│   ├── dto/
-│   ├── security/
-│   └── shirmps/
-├── src/main/resources/
-│   ├── application.properties
-│   └── db/migration/
-├── uploads/
-├── temp/
-└── logs/
-```
 
 ## Безопасность - что не коммитить
 
@@ -407,3 +415,7 @@ target/
 168. Спроектирован `DevicePairingService` с `cleanupExpired()` по расписанию, сервер видит только эфемерные публичные ключи и AES-GCM-шифртекст.
 169. Спроектирован клиентский флоу pairing на WebCrypto (ECDH P-256 или X25519) + HKDF-SHA256 + AES-256-GCM, сервер алгоритм-агностичен, хранит Base64-байты и метку алгоритма.
 170. Спроектирован клиентский recovery-флоу через 24-словную BIP39-мнемонику, генерируется при регистрации, показывается один раз, обязательна к сохранению, сервер её никогда не видит.
+171. Dockerfile и сборка контейнера стала более безопасной за счет разделения прав доступа. 
+172. При сборке контейнера проходит без установки jdk.
+173. Удалены статические файлы.
+174. Удален application.properties и заменен на application.yml для удобного чтения.
