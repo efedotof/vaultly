@@ -1,87 +1,30 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: vaultly-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: vaultly
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d vaultly"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  minio:
-    # Используем доступный легаси-образ от Bitnami
-    image: bitnamilegacy/minio:latest
-    container_name: vaultly-minio
-    restart: unless-stopped
-    # В образе Bitnami бинарник называется minio, а данные лежат в /bitnami/minio/data
-    command: minio server /bitnami/minio/data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
-    volumes:
-      - minio_data:/bitnami/minio/data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    healthcheck:
-      # В легаси-образе Bitnami healthcheck может отличаться, 
-      # но проверка через curl к API обычно работает
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  minio-init:
-    # Легаси-образ клиента MinIO
-    image: bitnamilegacy/minio-client:latest
-    container_name: vaultly-minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set myminio http://minio:9000 ${S3_ACCESS_KEY} ${S3_SECRET_KEY};
-      mc mb --ignore-existing myminio/${S3_BUCKET};
-      mc anonymous set none myminio/${S3_BUCKET};
-      echo 'MinIO bucket готов (приватный)';
-      exit 0;
-      "
-
-  vaultly:
+  app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: vaultly-app
+    container_name: vaultlyApp
     restart: unless-stopped
     depends_on:
-      postgres:
+      database:
         condition: service_healthy
       minio:
         condition: service_healthy
-      minio-init:
+      minio_init:
         condition: service_completed_successfully
+    ports:
+      - "${SERVER_PORT}:${SERVER_PORT}"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/vaultly
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/vaultly
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
+
       S3_ENDPOINT: http://minio:9000
       S3_REGION: ${S3_REGION}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
-      S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_BUCKET: ${S3_BUCKET}
       S3_PUBLIC_URL: ${S3_PUBLIC_URL}
       SERVER_PORT: ${SERVER_PORT}
       APP_BASE_URL: ${APP_BASE_URL}
-      ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY}
       SERVER_PRIVATE_KEY_PATH: ${SERVER_PRIVATE_KEY_PATH}
       SERVER_PUBLIC_KEY_PATH: ${SERVER_PUBLIC_KEY_PATH}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
@@ -91,15 +34,107 @@ services:
       LOG_LEVEL_SPRING_WEB: ${LOG_LEVEL_SPRING_WEB:-INFO}
       LOG_LEVEL_SPRING_SEC: ${LOG_LEVEL_SPRING_SEC:-INFO}
       LOG_LEVEL_HIKARI: ${LOG_LEVEL_HIKARI:-INFO}
-
-    ports:
-      - "${SERVER_PORT}:${SERVER_PORT}"
+    secrets:
+      - spring.datasource.password
+      - encryption.master-key
+      - s3.access-key
+      - s3.secret-key
     volumes:
       - ./keys:/app/keys:ro
       - ./uploads:/app/uploads
       - ./temp:/app/temp
       - ./logs:/app/logs
+    networks:
+      - app_network
+
+  minio:
+    image: bitnamilegacy/minio:latest
+    container_name: vaultly-minio
+    restart: unless-stopped
+    command: minio server /bitnami/minio/data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/s3.access-key
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/s3.secret-key
+    secrets:
+      - s3.access-key
+      - s3.secret-key
+    volumes:
+      - minio_data:/bitnami/minio/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app_network
+
+  minio_init:
+    image: bitnamilegacy/minio-client:latest
+    container_name: vaultly-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      S3_BUCKET: ${S3_BUCKET}
+    secrets:
+      - s3.access-key
+      - s3.secret-key
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set myminio http://minio:9000 \
+        $$(cat /run/secrets/s3.access-key) \
+        $$(cat /run/secrets/s3.secret-key);
+      mc mb --ignore-existing myminio/$${S3_BUCKET};
+      mc anonymous set none myminio/$${S3_BUCKET};
+      echo 'MinIO bucket готов (приватный)';
+      exit 0;
+      "
+    networks:
+      - app_network
+
+  database:
+    image: postgres:16-alpine
+    container_name: vaultly-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vaultly
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d vaultly"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app_network
 
 volumes:
   postgres_data:
   minio_data:
+
+networks:
+  app_network:
+    driver: bridge
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+  spring.datasource.password:
+    file: ./secrets/spring.datasource.password
+  encryption.master-key:
+    file: ./secrets/encryption.master-key
+  s3.access-key:
+    file: ./secrets/s3.access-key
+  s3.secret-key:
+    file: ./secrets/s3.secret-key
+  pg_admin_password:
+    file: ./secrets/pg_admin_password
