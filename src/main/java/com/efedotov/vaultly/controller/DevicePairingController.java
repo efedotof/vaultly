@@ -18,7 +18,7 @@ import com.efedotov.vaultly.dto.pair.PairInfoResponse;
 import com.efedotov.vaultly.dto.pair.PairInitRequest;
 import com.efedotov.vaultly.dto.pair.PairInitResponse;
 import com.efedotov.vaultly.security.CustomUserDetails;
-import com.efedotov.vaultly.service.DevicePairingService;
+import com.efedotov.vaultly.service.device.DevicePairingService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class DevicePairingController {
 
     private final DevicePairingService pairingService;
 
-    @PostMapping("/init")
+    @PostMapping()
     public PairInitResponse init(@Valid @RequestBody PairInitRequest request,
             @AuthenticationPrincipal CustomUserDetails user) {
         return pairingService.initPairing(user.getUserId(), request);
@@ -44,15 +44,13 @@ public class DevicePairingController {
         return pairingService.getInfo(user.getUserId(), pairingId);
     }
 
-
     @PutMapping("/{pairingId}/blob")
     public ResponseEntity<Void> uploadBlob(@PathVariable UUID pairingId,
             @Valid @RequestBody PairBlobUploadRequest request,
             @AuthenticationPrincipal CustomUserDetails user) {
-        pairingService.uploadBlob(user.getUserId(), pairingId, request);
-        return ResponseEntity.ok().build();
-    }
 
+        return pairingService.uploadBlob(user.getUserId(), pairingId, request);
+    }
 
     @GetMapping("/{pairingId}/blob")
     public PairBlobResponse fetchBlob(@PathVariable UUID pairingId,

@@ -1,10 +1,7 @@
 package com.efedotov.vaultly.controller;
 
-import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,10 +16,8 @@ import com.efedotov.vaultly.dto.user.UpdateKeysRequest;
 import com.efedotov.vaultly.dto.user.UpdateRecoveryKeysRequest;
 import com.efedotov.vaultly.dto.user.UpdateUserRequest;
 import com.efedotov.vaultly.dto.user.UserProfileDto;
-import com.efedotov.vaultly.exception.BadRequestException;
-import com.efedotov.vaultly.exception.UsernameAlreadyExistsException;
 import com.efedotov.vaultly.security.CustomUserDetails;
-import com.efedotov.vaultly.service.UserService;
+import com.efedotov.vaultly.service.user.UserService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,98 +25,52 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api/user")
 @RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
 
-    @GetMapping("/me")
-    public ResponseEntity<UserProfileDto> getCurrentUserProfile(
+    @GetMapping("/")
+    public UserProfileDto getCurrentUserProfile(
             @AuthenticationPrincipal CustomUserDetails currentUser) {
-        UserProfileDto profile = userService.getUserProfile(currentUser.getUserId());
-        return ResponseEntity.ok(profile);
+        return userService.getUserProfile(currentUser.getUserId());
     }
 
-    @PutMapping("/me")
-    public ResponseEntity<?> updateCurrentUser(
+    @PutMapping("/")
+    public UserProfileDto updateCurrentUser(
             @Valid @RequestBody UpdateUserRequest request,
             @AuthenticationPrincipal CustomUserDetails currentUser) {
-        try {
-            UserProfileDto updatedProfile = userService.updateUser(currentUser.getUserId(), request);
-            return ResponseEntity.ok(updatedProfile);
-        } catch (UsernameAlreadyExistsException e) {
-            log.warn("Username conflict on update by user {}: {}",
-                    currentUser.getUserId(), e.getMessage());
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of(
-                            "error", "username_exists",
-                            "message", e.getMessage() != null ? e.getMessage() : "Username already exists"));
-        }
+
+        return userService.updateUser(currentUser.getUserId(), request);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserProfileDto> getUserProfileById(@PathVariable UUID id) {
-        UserProfileDto profile = userService.getUserProfile(id);
-        UserProfileDto publicView = new UserProfileDto();
-        publicView.setId(profile.getId());
-        publicView.setUsername(profile.getUsername());
-        publicView.setFirstName(profile.getFirstName());
-        publicView.setLastName(profile.getLastName());
-        publicView.setAvatarUrl(profile.getAvatarUrl());
-        publicView.setPublicKey(profile.getPublicKey());
-        return ResponseEntity.ok(publicView);
+    public UserProfileDto getUserProfileById(@PathVariable UUID id) {
+        return userService.getUserProfile(id);
     }
 
+    // TODO:сделай возврат ответа нормальный
     @PostMapping("/keys/recovery/update")
-    public ResponseEntity<?> updateRecoveryKeys(
+    public void updateRecoveryKeys(
             @AuthenticationPrincipal CustomUserDetails user,
             @Valid @RequestBody UpdateRecoveryKeysRequest request) {
-        try {
-            userService.updateRecoveryKeys(user.getUserId(), request);
-            return ResponseEntity.ok().build();
-        } catch (BadRequestException e) {
-            log.warn("Invalid recovery public key for user {}: {}",
-                    user.getUserId(), e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "error", "invalid_public_key",
-                            "message", e.getMessage() != null ? e.getMessage() : "Invalid public key"));
-        } catch (RuntimeException e) {
-            if ("Invalid password".equals(e.getMessage())) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(Map.of("error", "invalid_password"));
-            }
-            throw e;
-        }
+
+        userService.updateRecoveryKeys(user.getUserId(), request);
     }
 
     @GetMapping("/me/recovery-data")
-    public ResponseEntity<RecoveryDataResponse> getRecoveryData(
+    public RecoveryDataResponse getRecoveryData(
             @AuthenticationPrincipal CustomUserDetails user) {
-        RecoveryDataResponse response = userService.getRecoveryData(user.getUserId());
-        return ResponseEntity.ok(response);
+        return userService.getRecoveryData(user.getUserId());
     }
 
+    // TODO:сделай возврат ответа нормальный
     @PostMapping("/keys/update")
-    public ResponseEntity<?> updateKeys(
+    public void updateKeys(
             @AuthenticationPrincipal CustomUserDetails user,
             @Valid @RequestBody UpdateKeysRequest request) {
-        try {
-            userService.updateKeys(user.getUserId(), request);
-            return ResponseEntity.ok().build();
-        } catch (BadRequestException e) {
-            log.warn("Invalid public key for user {}: {}", user.getUserId(), e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "error", "invalid_public_key",
-                            "message", e.getMessage() != null ? e.getMessage() : "Invalid public key"));
-        } catch (RuntimeException e) {
-            if ("Invalid password".equals(e.getMessage())) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(Map.of("error", "invalid_password"));
-            }
-            throw e;
-        }
+        userService.updateKeys(user.getUserId(), request);
+
     }
 }

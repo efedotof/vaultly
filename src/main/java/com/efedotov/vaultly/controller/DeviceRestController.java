@@ -17,7 +17,7 @@ import com.efedotov.vaultly.dto.device.DeviceRegisterRequest;
 import com.efedotov.vaultly.dto.device.DeviceResponse;
 import com.efedotov.vaultly.dto.device.DeviceUpdateRequest;
 import com.efedotov.vaultly.security.CustomUserDetails;
-import com.efedotov.vaultly.service.DeviceService;
+import com.efedotov.vaultly.service.device.DeviceService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,62 +34,41 @@ public class DeviceRestController {
     @PostMapping("/register")
     public DeviceResponse registerDevice(@Valid @RequestBody DeviceRegisterRequest request,
             @AuthenticationPrincipal CustomUserDetails user) {
-        try {
-            DeviceResponse device = deviceService.registerDevice(request, user.getUserId());
-            log.info("Устройство {} зарегистрировано пользователем {}",
-                    device.getDeviceName(), user.getUsername());
-            return device;
-        } catch (Exception e) {
-            log.error("Ошибка регистрации устройства: {}", e.getMessage());
-            throw e;
-        }
+
+                return deviceService.registerDevice(request, user.getUserId());
+       
     }
 
     @GetMapping("/me-device")
     public List<DeviceResponse> getUserDevices(@AuthenticationPrincipal CustomUserDetails user) {
-        try {
-            return deviceService.getUserDevices(user.getUserId());
-        } catch (Exception e) {
-            log.error("Ошибка получения списка устройств: {}", e.getMessage());
-            throw e;
-        }
+
+        return deviceService.getUserDevices(user.getUserId());
+      
     }
 
     @PutMapping("/{deviceId}")
     public DeviceResponse updateDevice(@PathVariable UUID deviceId,
             @RequestBody DeviceUpdateRequest request,
             @AuthenticationPrincipal CustomUserDetails user) {
-        try {
-            DeviceResponse device = deviceService.updateDevice(deviceId, request, user.getUserId());
-            log.info("Устройство {} обновлено пользователем {}", device.getId(), user.getUsername());
-            return device;
-        } catch (Exception e) {
-            log.error("Ошибка обновления устройства: {}", e.getMessage());
-            throw e;
-        }
+            
+                return deviceService.updateDevice(deviceId, request, user.getUserId());
+       
     }
 
+
+    //TODO: реализовать возврат ответа
     @PostMapping("/{deviceId}/deactivate")
     public void deactivateDevice(@PathVariable UUID deviceId,
             @AuthenticationPrincipal CustomUserDetails user) {
-        try {
-            deviceService.deactivateDevice(deviceId, user.getUserId());
-            log.info("Устройство {} деактивировано пользователем {}", deviceId, user.getUsername());
-        } catch (Exception e) {
-            log.error("Ошибка деактивации устройства: {}", e.getMessage());
-            throw e;
-        }
+                deviceService.deactivateDevice(deviceId, user.getUserId());
+      
     }
 
+      //TODO: реализовать возврат ответа
     @DeleteMapping("/{deviceId}")
     public void deleteDevice(@PathVariable UUID deviceId,
             @AuthenticationPrincipal CustomUserDetails user) {
-        try {
-            deviceService.deleteDevice(deviceId, user.getUserId());
-            log.info("Устройство {} удалено пользователем {}", deviceId, user.getUsername());
-        } catch (Exception e) {
-            log.error("Ошибка удаления устройства: {}", e.getMessage());
-            throw e;
-        }
+                   deviceService.deleteDevice(deviceId, user.getUserId());
+       
     }
 }
