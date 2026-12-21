@@ -1,12 +1,11 @@
 package com.efedotov.vaultly.dto.auth;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
 import java.util.List;
 
-@Data
-@AllArgsConstructor
-public class TotpVerifyResponse {
-    private boolean success;
-    private List<String> backupCodes;
+public record TotpVerifyResponse(boolean success, List<String> backupCodes) {
+
+    public TotpVerifyResponse {
+        if (backupCodes.size() <= 0 || backupCodes.isEmpty())
+            throw new IllegalArgumentException("backupCodes не может быть пустым");
+    }
 }

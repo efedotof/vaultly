@@ -1,8 +1,9 @@
 package com.efedotov.vaultly.dto.auth;
 
-import lombok.Data;
-
-@Data
-public class TokenValidationRequest {
-    private String token;
+public record TokenValidationRequest(String token) {
+    public TokenValidationRequest {
+        if (token == null || token.isBlank())
+            throw new IllegalArgumentException("token не может быть пустым");
+        token = token.trim();
+    }
 }

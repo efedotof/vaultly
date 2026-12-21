@@ -1,8 +1,10 @@
 package com.efedotov.vaultly.dto.auth;
 
-import lombok.Data;
+public record LogoutRequest(String token) {
+    public LogoutRequest {
+        if (token == null || token.isBlank())
+            throw new IllegalArgumentException("token не может быть пустым");
 
-@Data
-public class LogoutRequest {
-    private String token;
+        token = token.trim();
+    }
 }

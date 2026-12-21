@@ -1,10 +1,11 @@
 package com.efedotov.vaultly.dto.auth;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+public record TotpSetupResponse(
+        String qrCodeUrl) {
+    public TotpSetupResponse {
+        if (qrCodeUrl == null || qrCodeUrl.isBlank())
+            throw new IllegalArgumentException("qrCodeUrl не может быть пустым");
 
-@Data
-@AllArgsConstructor
-public class TotpSetupResponse {
-    private String qrCodeUrl;
+        qrCodeUrl = qrCodeUrl.trim();
+    }
 }

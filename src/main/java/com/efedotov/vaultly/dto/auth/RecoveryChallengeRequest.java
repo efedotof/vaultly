@@ -1,10 +1,10 @@
 package com.efedotov.vaultly.dto.auth;
 
-import jakarta.validation.constraints.NotBlank;
-import lombok.Data;
+public record RecoveryChallengeRequest(String publicKey) {
 
-@Data
-public class RecoveryChallengeRequest {
-    @NotBlank
-    private String publicKey;
+    public RecoveryChallengeRequest {
+        if (publicKey == null || publicKey.isBlank())
+            throw new IllegalArgumentException("publicKey не может быть пустым");
+        publicKey = publicKey.trim();
+    }
 }
