@@ -12,8 +12,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.efedotov.vaultly.model.UserSession;
-import com.efedotov.vaultly.service.SessionService;
-import com.efedotov.vaultly.service.UserDetailsServiceImpl;
+import com.efedotov.vaultly.service.auth.SessionService;
+import com.efedotov.vaultly.service.user.UserDetailsServiceImpl;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
