@@ -71,7 +71,7 @@ public class FolderRestController {
             @RequestBody AddFileToFolderRequest request,
             @AuthenticationPrincipal CustomUserDetails user) {
 
-        return folderService.addFileToFolder(request.getFileId(), folderId, user.getUserId());
+        return folderService.addFileToFolder(request.fileId(), folderId, user.getUserId());
 
     }
 
@@ -137,6 +137,6 @@ public class FolderRestController {
             @Valid @RequestBody FolderPasswordDto request,
             @AuthenticationPrincipal CustomUserDetails user) {
         log.info("REST set folder password request for user: {}", user.getUsername());
-        folderService.setFolderPassword(folderId, request.getPassword(), user.getUserId());
+        folderService.setFolderPassword(folderId, request.password(), user.getUserId());
     }
 }

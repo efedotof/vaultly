@@ -139,7 +139,7 @@ public class FileRestController {
             @RequestBody CheckDuplicateRequest request,
             @AuthenticationPrincipal CustomUserDetails user) {
         return fileService.existsFileContentForUser(
-                request.getHash(), request.getIsPublic(), user.getUserId());
+                request.hash(), request.isPublic(), user.getUserId());
     }
 
     @PostMapping("/link")
@@ -149,10 +149,10 @@ public class FileRestController {
 
         return fileService.linkExistingFile(
                 user.getUserId(),
-                request.getFileContentId(),
-                request.getFileName(),
-                request.getFolderId(),
-                request.getIsPublic());
+                request.fileContentId(),
+                request.fileName(),
+                request.folderId(),
+                request.isPublic());
     }
 
 }

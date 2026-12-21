@@ -67,7 +67,7 @@ public class AuthController {
             @Valid @RequestBody TotpVerifyRequest request) {
 
         return authService.verifyAndEnableTotp(
-                user.getUserId(), request.getCode());
+                user.getUserId(), request.code());
     }
 
     // TODO: реализовать проверку и возврат ответа
@@ -76,20 +76,20 @@ public class AuthController {
             @AuthenticationPrincipal CustomUserDetails user,
             @Valid @RequestBody TotpDisableRequest request) {
 
-        authService.disableTotp(user.getUserId(), request.getCode());
+        authService.disableTotp(user.getUserId(), request.code());
 
     }
 
     @PostMapping("/validate")
     public AuthResponse validateToken(@Valid @RequestBody TokenValidationRequest request) {
-        return authService.validateToken(request.getToken());
+        return authService.validateToken(request.token());
 
     }
 
     // TODO: реализовать проверку реально ли вышел пользователь и отдавать ответ
     @PostMapping("/logout")
     public void logout(@RequestBody LogoutRequest request) {
-        authService.logout(request.getToken());
+        authService.logout(request.token());
 
     }
 

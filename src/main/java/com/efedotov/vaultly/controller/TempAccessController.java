@@ -41,7 +41,7 @@ public class TempAccessController {
     @PostMapping("/files/{fileId}/public")
     public void setFilePublic(@PathVariable UUID fileId,
             @RequestBody @Valid FileAccessRequest request) {
-        tempAccessService.setFilePublic(fileId, request.getIsPublic());
+        tempAccessService.setFilePublic(fileId, request.isPublic());
     }
 
     @PostMapping("/temp-access/create")
