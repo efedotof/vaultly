@@ -1,17 +1,22 @@
 package com.efedotov.vaultly.dto.file;
 
-import jakarta.validation.constraints.Size;
-import lombok.Data;
-
 import java.util.UUID;
 
-@Data
-public class LinkFileRequest {
-    private UUID fileContentId;
+public record LinkFileRequest(
+        UUID fileContentId,
+        String fileName,
+        UUID folderId,
+        boolean isPublic) {
 
-    @Size(max = 500)
-    private String fileName;
-
-    private UUID folderId;
-    private Boolean isPublic;
+    public LinkFileRequest {
+        if (fileContentId == null) {
+            throw new IllegalArgumentException("fileContentId не может быть пустым");
+        }
+        if (fileName != null) {
+            fileName = fileName.trim();
+            if (fileName.length() > 500) {
+                throw new IllegalArgumentException("fileName не должен превышать 500 символов");
+            }
+        }
+    }
 }
