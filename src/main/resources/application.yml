@@ -1,0 +1,109 @@
+spring:
+  config:
+    import: "optional:file:.env"
+  application:
+    name: vaultly
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB
+      max-request-size: 500MB
+      file-size-threshold: 100MB
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+      jakarta:
+        persistence:
+          validation:
+            mode: none
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    clean-disabled: true
+  output:
+    ansi:
+      enabled: NEVER
+  main:
+    banner-mode: "off"
+
+server:
+  port: ${SERVER_PORT}
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+app:
+  base-url: ${APP_BASE_URL}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  encryption:
+    master-key: ${ENCRYPTION_MASTER_KEY}
+  security:
+    trust-forwarded-headers: ${TRUST_FORWARDED_HEADERS}
+    trusted-proxies: ${TRUSTED_PROXIES}
+  attempts:
+    store: memory
+
+cloud:
+  aws:
+    s3:
+      endpoint: ${S3_ENDPOINT}
+      region: ${S3_REGION:ru-1}
+      access-key: ${S3_ACCESS_KEY}
+      secret-key: ${S3_SECRET_KEY}
+      bucket: ${S3_BUCKET}
+
+logging:
+  level:
+    root: WARN
+    com.efedotov.vaultly: ${LOG_LEVEL_VAULTLY:INFO}
+    org.springframework: INFO
+    org.springframework.web: ${LOG_LEVEL_SPRING_WEB:INFO}
+    org.springframework.security: ${LOG_LEVEL_SPRING_SEC:INFO}
+    org.springframework.boot: INFO
+    com.zaxxer.hikari: ${LOG_LEVEL_HIKARI:INFO}
+    cloud.aws: INFO
+    com.amazonaws: WARN
+    org.flywaydb: INFO
+    org.apache: WARN
+    org.hibernate: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+    org.hibernate.type.descriptor.sql.BasicExtractor: WARN
+    org.hibernate.engine.transaction: WARN
+    org.hibernate.engine.jdbc: WARN
+    org.springframework.web.filter.CommonsRequestLoggingFilter: WARN
+    org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/vaultly.log
+
+file:
+  storage:
+    base-path: uploads
+    temp-path: temp
+    max-filename-length: 255
