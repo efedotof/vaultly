@@ -1,18 +1,35 @@
 package com.efedotov.vaultly.dto.user;
 
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
-import lombok.Data;
+import java.util.regex.Pattern;
 
-@Data
-public class UpdateUserRequest {
-    @Size(min = 3, max = 50)
-    @Pattern(regexp = "^[a-zA-Z0-9_.-]+$", message = "Username: a-z, A-Z, 0-9, _, ., -")
-    private String username;
+public record UpdateUserRequest(
+        String username,
+        String firstName,
+        String lastName) {
 
-    @Size(max = 100)
-    private String firstName;
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("\\A[a-zA-Z0-9_.-]+\\z");
 
-    @Size(max = 100)
-    private String lastName;
+    public UpdateUserRequest {
+        if (username != null) {
+            username = username.trim();
+            if (username.length() < 3 || username.length() > 50) {
+                throw new IllegalArgumentException("username должен быть от 3 до 50 символов");
+            }
+            if (!USERNAME_PATTERN.matcher(username).matches()) {
+                throw new IllegalArgumentException("Username: a-z, A-Z, 0-9, _, ., -");
+            }
+        }
+        if (firstName != null) {
+            firstName = firstName.trim();
+            if (firstName.length() > 100) {
+                throw new IllegalArgumentException("firstName не должен превышать 100 символов");
+            }
+        }
+        if (lastName != null) {
+            lastName = lastName.trim();
+            if (lastName.length() > 100) {
+                throw new IllegalArgumentException("lastName не должен превышать 100 символов");
+            }
+        }
+    }
 }

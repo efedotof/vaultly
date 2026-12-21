@@ -1,13 +1,15 @@
 package com.efedotov.vaultly.dto.user;
 
-import jakarta.validation.constraints.NotBlank;
-import lombok.Data;
+public record UpdateKeysRequest(String publicKey, String currentPassword) {
 
-@Data
-public class UpdateKeysRequest {
-    @NotBlank
-    private String publicKey;
-
-    @NotBlank
-    private String currentPassword;
+    public UpdateKeysRequest {
+        if (publicKey == null || publicKey.isBlank()) {
+            throw new IllegalArgumentException("publicKey не может быть пустым");
+        }
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new IllegalArgumentException("currentPassword не может быть пустым");
+        }
+        publicKey = publicKey.trim();
+        currentPassword = currentPassword.trim();
+    }
 }

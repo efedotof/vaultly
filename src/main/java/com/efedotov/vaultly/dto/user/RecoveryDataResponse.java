@@ -1,12 +1,13 @@
 package com.efedotov.vaultly.dto.user;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.util.Objects;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class RecoveryDataResponse {
-    private String encryptedRsaKey;
+public record RecoveryDataResponse(String encryptedRsaKey) {
+
+    public RecoveryDataResponse {
+        Objects.requireNonNull(encryptedRsaKey, "encryptedRsaKey не может быть пустым");
+        if (encryptedRsaKey.isBlank()) {
+            throw new IllegalArgumentException("encryptedRsaKey не может быть пустым");
+        }
+    }
 }
