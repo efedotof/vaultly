@@ -1,15 +1,17 @@
 package com.efedotov.vaultly.dto.tempaccess;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
-import lombok.Builder;
-import lombok.Data;
+public record TempLinkInfo(
+        String fileName,
+        LocalDateTime expiresAt,
+        String mimeType,
+        boolean hasPassword) {
 
-@Data
-@Builder
-public class TempLinkInfo {
-    private String fileName;
-    private LocalDateTime expiresAt;
-    private String mimeType;
-    private boolean hasPassword;
+    public TempLinkInfo {
+        Objects.requireNonNull(fileName, "fileName не может быть пустым");
+        Objects.requireNonNull(expiresAt, "expiresAt не может быть пустым");
+        Objects.requireNonNull(mimeType, "mimeType не может быть пустым");
+    }
 }
