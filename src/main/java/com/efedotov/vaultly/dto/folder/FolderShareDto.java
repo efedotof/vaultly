@@ -1,24 +1,35 @@
 package com.efedotov.vaultly.dto.folder;
 
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.Size;
-import lombok.Data;
-
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
-@Data
-public class FolderShareDto {
-    private UUID folderId;
+public record FolderShareDto(
+        UUID folderId,
+        List<UUID> userIds,
+        Boolean canEdit,
+        Boolean canDelete,
+        Boolean canShare,
+        String message,
+        LocalDateTime expiresAt) {
 
-    @NotEmpty(message = "userIds не должен быть пустым")
-    @Size(max = 100, message = "userIds: не более 100 записей за раз")
-    private List<UUID> userIds;
-
-    private Boolean canEdit = false;
-    private Boolean canDelete = false;
-    private Boolean canShare = false;
-    private String message;
-    private LocalDateTime expiresAt;
+    public FolderShareDto {
+        if (folderId == null) {
+            throw new IllegalArgumentException("folderId не может быть null");
+        }
+        if (userIds == null || userIds.isEmpty()) {
+            throw new IllegalArgumentException("userIds не должен быть пустым");
+        }
+        if (userIds.size() > 100) {
+            throw new IllegalArgumentException("userIds: не более 100 записей за раз");
+        }
+        if (userIds.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("userIds не должен содержать null");
+        }
+        userIds   = List.copyOf(userIds);
+        canEdit   = canEdit   != null && canEdit;
+        canDelete = canDelete != null && canDelete;
+        canShare  = canShare  != null && canShare;
+    }
 }

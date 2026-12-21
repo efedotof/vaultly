@@ -1,10 +1,10 @@
 package com.efedotov.vaultly.dto.folder;
 
-import jakarta.validation.constraints.Size;
-import lombok.Data;
+public record FolderPasswordDto(String password) {
 
-@Data
-public class FolderPasswordDto {
-    @Size(max = 128)
-    private String password;
+    public FolderPasswordDto {
+        if (password != null && password.length() > 128) {
+            throw new IllegalArgumentException("password не должен превышать 128 символов");
+        }
+    }
 }

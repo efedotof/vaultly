@@ -2,9 +2,11 @@ package com.efedotov.vaultly.dto.folder;
 
 import java.util.UUID;
 
-import lombok.Data;
+public record AddFileToFolderRequest(UUID fileId) {
 
-@Data
-public class AddFileToFolderRequest {
-    private UUID fileId;
+    public AddFileToFolderRequest {
+        if (fileId == null) {
+            throw new IllegalArgumentException("fileId не может быть null");
+        }
+    }
 }

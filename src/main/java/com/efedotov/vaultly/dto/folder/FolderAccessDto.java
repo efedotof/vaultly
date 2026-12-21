@@ -1,17 +1,21 @@
 package com.efedotov.vaultly.dto.folder;
 
-import jakarta.validation.constraints.Size;
-import lombok.Data;
-
 import java.util.UUID;
 
-@Data
-public class FolderAccessDto {
-    private UUID folderId;
+public record FolderAccessDto(
+        UUID folderId,
+        String password,
+        String hiddenFolderKey) {
 
-    @Size(max = 128)
-    private String password;
-
-    @Size(max = 255)
-    private String hiddenFolderKey;
+    public FolderAccessDto {
+        if (folderId == null) {
+            throw new IllegalArgumentException("folderId не может быть null");
+        }
+        if (password != null && password.length() > 128) {
+            throw new IllegalArgumentException("password не должен превышать 128 символов");
+        }
+        if (hiddenFolderKey != null && hiddenFolderKey.length() > 255) {
+            throw new IllegalArgumentException("hiddenFolderKey не должен превышать 255 символов");
+        }
+    }
 }
