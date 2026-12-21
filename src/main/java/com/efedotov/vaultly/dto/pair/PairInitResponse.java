@@ -1,14 +1,13 @@
 package com.efedotov.vaultly.dto.pair;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+public record PairInitResponse(UUID pairingId, LocalDateTime expiresAt) {
 
-@Data
-@AllArgsConstructor
-public class PairInitResponse {
-    private UUID pairingId;
-    private LocalDateTime expiresAt;
+    public PairInitResponse {
+        Objects.requireNonNull(pairingId, "pairingId не может быть пустым");
+        Objects.requireNonNull(expiresAt, "expiresAt не может быть пустым");
+    }
 }

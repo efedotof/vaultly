@@ -1,28 +1,28 @@
 package com.efedotov.vaultly.dto.pair;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import lombok.Data;
+public record PairBlobUploadRequest(
+        String responderPublicKey,
+        String responderAlgorithm,
+        String blobCiphertext,
+        String blobNonce,
+        String blobAlgorithm) {
 
-@Data
-public class PairBlobUploadRequest {
-    @NotBlank
-    @Size(max = 200)
-    private String responderPublicKey;
+    public PairBlobUploadRequest {
+        responderPublicKey = requireNotBlank(responderPublicKey, "responderPublicKey", 200);
+        responderAlgorithm = requireNotBlank(responderAlgorithm, "responderAlgorithm", 32);
+        blobCiphertext = requireNotBlank(blobCiphertext, "blobCiphertext", 16_384);
+        blobNonce = requireNotBlank(blobNonce, "blobNonce", 64);
+        blobAlgorithm = requireNotBlank(blobAlgorithm, "blobAlgorithm", 64);
+    }
 
-    @NotBlank
-    @Size(max = 32)
-    private String responderAlgorithm;
-
-    @NotBlank
-    @Size(max = 16_384)                       // RSA-4096 private key ≈ 3.2 KB
-    private String blobCiphertext;            // Base64(AES-GCM ciphertext+tag)
-
-    @NotBlank
-    @Size(max = 64)
-    private String blobNonce;                 // Base64(12-byte IV)
-
-    @NotBlank
-    @Size(max = 64)
-    private String blobAlgorithm;             // e.g. "X25519-HKDF-SHA256-AES256-GCM"
+    private static String requireNotBlank(String value, String field, int max) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " не может быть пустым");
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() > max) {
+            throw new IllegalArgumentException(field + " не должен превышать " + max + " символов");
+        }
+        return trimmed;
+    }
 }

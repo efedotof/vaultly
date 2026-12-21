@@ -1,19 +1,25 @@
 package com.efedotov.vaultly.dto.pair;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+public record PairBlobResponse(
+        UUID pairingId,
+        String responderPublicKey,
+        String responderAlgorithm,
+        String blobCiphertext,
+        String blobNonce,
+        String blobAlgorithm,
+        LocalDateTime expiresAt) {
 
-@Data
-@AllArgsConstructor
-public class PairBlobResponse {
-    private UUID pairingId;
-    private String responderPublicKey;
-    private String responderAlgorithm;
-    private String blobCiphertext;
-    private String blobNonce;
-    private String blobAlgorithm;
-    private LocalDateTime expiresAt;
+    public PairBlobResponse {
+        Objects.requireNonNull(pairingId, "pairingId не может быть пустым");
+        Objects.requireNonNull(responderPublicKey, "responderPublicKey не может быть пустым");
+        Objects.requireNonNull(responderAlgorithm, "responderAlgorithm не может быть пустым");
+        Objects.requireNonNull(blobCiphertext, "blobCiphertext не может быть пустым");
+        Objects.requireNonNull(blobNonce, "blobNonce не может быть пустым");
+        Objects.requireNonNull(blobAlgorithm, "blobAlgorithm не может быть пустым");
+        Objects.requireNonNull(expiresAt, "expiresAt не может быть пустым");
+    }
 }

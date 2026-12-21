@@ -1,16 +1,22 @@
 package com.efedotov.vaultly.dto.pair;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import lombok.Data;
+public record PairInitRequest(
+        String initiatorPublicKey,
+        String initiatorAlgorithm) {
 
-@Data
-public class PairInitRequest {
-    @NotBlank
-    @Size(max = 200)
-    private String initiatorPublicKey;        // Base64(X25519 or P-256 pubkey)
+    public PairInitRequest {
+        initiatorPublicKey = requireNotBlank(initiatorPublicKey, "initiatorPublicKey", 200);
+        initiatorAlgorithm = requireNotBlank(initiatorAlgorithm, "initiatorAlgorithm", 32);
+    }
 
-    @NotBlank
-    @Size(max = 32)
-    private String initiatorAlgorithm;        // "X25519" | "P-256"
+    private static String requireNotBlank(String value, String field, int max) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " не может быть пустым");
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() > max) {
+            throw new IllegalArgumentException(field + " не должен превышать " + max + " символов");
+        }
+        return trimmed;
+    }
 }
